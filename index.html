@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VD Computation</title>
+<meta name="claude:search" content="한 화면짜리 전시 소개 페이지. 흰 배경 가운데에 세로형 대표 썸네일 하나가 있고, 썸네일은 작업 이미지가 천천히 바뀌고, 누르면 그 작업의 캡션이 나온다. 제목을 누르면 짧은 소개와 전시 정보가 한 장씩 넘어가며 나온다. 페이지는 스크롤되지 않고, 스크롤하거나 화면을 쓸면 그 자리에 모래 같은 입자가 잠시 모였다가 떨어져 바닥에 쌓이고 서서히 사라진다.">
+<style>
+/* VOICE: quiet, default, a blank page
+   IDEA: one artboard on an empty screen; scrolling pours sand instead of moving the page
+   PICTURE: the 1080×1350 thumbnail; grains that hold, fall, pile and wear away
+   COLOUR and TYPE: white, ink, one pale grey; system default fonts
+   LAYOUT: one fixed screen, thumbnail centred, text one page at a time */
+:root{color-scheme:light;--bg:#fff;--ink:#141414;--line:#e6e6e6;--mid:#8a8a8a;--sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);touch-action:none;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+#sand{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus,:focus-visible{outline:none}
+*{-webkit-tap-highlight-color:transparent}
+.cr{display:inline-block;width:1px;height:1.1em;background:var(--ink);animation:bl 1.06s steps(1) infinite;vertical-align:-.15em}
+@keyframes bl{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sand" aria-hidden="true"></canvas>
+
+<style>
+.id button{min-height:44px;font-weight:600}
+.id{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(5vw,16px);margin:0;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;z-index:5}
+.stage{position:fixed;inset:0;display:grid;place-items:center;padding:56px 16px 64px}
+.th{position:relative;display:block;aspect-ratio:1080/1350;height:min(72dvh,calc((100vw - 32px)*1.25));max-width:100%;border:1px solid var(--line);background:#fff}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.th .sl{position:absolute;inset:0;background-size:cover;background-position:center;transition:background-color .5s ease}
+.th .sz{position:absolute;right:12px;bottom:10px;font:10px var(--mono);color:var(--mid);z-index:1;transition:color .5s ease}
+.hint{position:fixed;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));text-align:center;margin:0;font-size:12px;color:var(--mid);z-index:5}
+</style>
+<h1 class="id"><button id="ti" aria-label="전시 소개 열기">VD Computation</button></h1>
+<div class="stage">
+  <button class="th" id="th" aria-label="지금 보이는 작업의 캡션 열기">
+    <!-- 대표 썸네일: 아래 주석을 풀고 파일 이름을 넣으면 이미지가 보입니다 -->
+    <!-- <img src="thumbnail.jpg" alt="VD Computation 대표 이미지"> -->
+    <span class="sl" id="sl"></span><span class="sz" id="sz">1080 × 1350</span>
+  </button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:10;background:#fff;display:none;cursor:pointer}
+.ov.open{display:block}
+.pg{position:absolute;inset:0;display:grid;align-content:start;padding:clamp(96px,26dvh,240px) max(7vw,22px) 88px;opacity:0;transition:opacity .6s ease;pointer-events:none}
+.pg.on{opacity:1}
+.pg p{margin:0;max-width:37em;font-size:13px;line-height:1.8}
+/* PC(721px 이상)에서만 적용되는 줄바꿈과 표기. 모바일은 이전 그대로 */
+br.pc,.dmo{display:none}
+@media(min-width:721px){br.pc{display:inline}.nw{white-space:nowrap}}
+@media(max-width:720px){.dpc{display:none}.dmo{display:inline}}
+@media(min-width:721px){br.mo{display:none}}
+.pg .big{font-size:clamp(22px,3.6vw,34px);line-height:1.15;font-weight:500}
+.pg .end{font-size:clamp(20px,3vw,28px);line-height:1.4;font-weight:500}
+.pg small{display:block;margin-top:16px;font-size:11px;color:var(--mid)}
+.pg dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;max-width:34em;font-size:13px;line-height:1.6}
+.pg dt{color:var(--mid);white-space:nowrap}
+.pg dd{margin:0}
+.pg a{color:var(--ink);text-underline-offset:3px;pointer-events:none}
+.pg.on a{pointer-events:auto}
+.ft{position:absolute;left:max(7vw,22px);right:max(7vw,22px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:18px;font:12px var(--mono);color:var(--mid)}
+.ft button{min-height:44px;font:13px var(--sans);color:var(--ink)}
+.ft .x{margin-left:auto}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="전시 소개">
+  <div class="pg"><p>공간은 모래가 손가락 사이로 빠져나가듯 사라진다. 시간은 공간을 데려가 <br class="pc">형태를 알 수 없는 조각들만 내게 남겨놓는다. 공간은 결코 주어지지 않기에, <br class="pc">우리는 그것을 계속 표시하고 붙잡아야 한다.<small>조르주 페렉, 『공간의 종류들』</small></p></div>
+  <div class="pg"><p>어딘가에 하나의 흠, 하나의 흔적, 하나의 표시, 또는 몇 개의 <span class="nw">기호들을 남기기…</span> <br class="pc">26명의 작업자는 자신이 사용하는 디지털 도구를 <br class="mo">뒤집어 새로운 창작 환경을 만들었다. <br class="pc">각 작업자는 여러 공간에서 자신의 운동 흔적을 남긴다. 저마다의 운동성을 지닌 것들은 <br class="pc">끊임없이 새로운 땅을 만들고, 이내 사라진다.</p></div>
+  <div class="pg"><dl>
+    <dt>기간</dt><dd><span class="dpc">2026년 12월 22일부터 2026년 12월 28일까지</span><span class="dmo">2026.12.22 — 12.28</span></dd>
+    <dt>시간</dt><dd><span class="dpc">10시부터 18시까지</span><span class="dmo">10:00 — 18:00</span></dd>
+    <dt>장소</dt><dd>74동 1층과 2층</dd>
+    <dt>지도교수</dt><dd>유도원</dd>
+    <dt>참여</dt><dd>강승현 김도훈 김성현 김은우 김지유 김하늘 김하람<br>나윤영 노해찬 박윤서 배기원 서유진 서현수 손주희<br>심예리 안세영 안유민 엄가을 엄주하 윤준호 이승호<br>이예지 이지현 조은별 조정연</dd>
+    <dt>아카이브</dt><dd><a href="https://www.instagram.com/vdcomputation/" target="_blank" rel="noopener">@vdcomputation</a></dd>
+  </dl></div>
+  <div class="ft"><button id="pv">이전</button><span id="ct">1 / 3</span><button class="x" id="cl">닫기 ×</button></div>
+</div>
+
+<div class="ov" id="cv" role="dialog" aria-modal="true" aria-label="작업 캡션">
+  <div class="pg on"><dl id="cd"></dl><p id="ctx" style="margin-top:28px"></p></div>
+  <div class="ft"><span>작업 캡션</span><button class="x" id="cx">닫기 ×</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const D=Math.min(2,devicePixelRatio||1);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* works: one slide per work, in name order. Fill t (작업명), tx (설명 텍스트), and img with a 1080x1350 file to replace the temporary colour */
+const NAMES=['강승현','김도훈','김성현','김은우','김지유','김하늘','김하람','나윤영','노해찬','박윤서','배기원','서유진','서현수','손주희','심예리','안세영','안유민','엄가을','엄주하','윤준호','이승호','이예지','이지현','조은별','조정연'];
+/* 예시: 지금은 한 작업만 보입니다. 전체로 되돌리려면 아래 줄 대신 NAMES.map(n=>({n,t:'',tx:'',img:''}))를 쓰세요 */
+const W=[{n:'조은별',t:'A sign for nothing',tx:'디지털 환경에서 사용되는 ‘투명성’에 대한 개념 뒤집기.',img:''}];
+const COLS=['#ff5a36','#2f5bff','#ffd23f','#13c47a','#b45cff','#ff8fc7','#111111','#7fd1ff'];
+const DARK=['#2f5bff','#b45cff','#111111'];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sl=$('#sl'),sz=$('#sz');let si=0,ci=0,paused=false;
+const paint=()=>{const w=W[si];
+  if(w.img){sl.style.backgroundImage=`url("${w.img}")`;sz.style.color='#fff'}
+  else{const c=COLS[ci%COLS.length];sl.style.backgroundImage='';sl.style.backgroundColor=c;sz.style.color=DARK.includes(c)?'#fff':'#141414'}};
+paint();
+const thc=()=>W[si].img?'#161616':COLS[ci%COLS.length];
+let shedBurst=0;
+setInterval(()=>{if(paused)return;shedBurst=60;si=(si+1)%W.length;ci++;paint()},6000);
+
+/* caption of the work on screen */
+const capv=$('#cv');
+const openCap=()=>{const w=W[si];paused=true;
+  $('#cd').innerHTML=[['작업자',w.n],['작업명',w.t]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1]||'—')}</dd>`).join('');
+  const tx=$('#ctx');tx.textContent=w.tx||'작업 설명 텍스트가 들어갈 자리입니다.';tx.style.color=w.tx?'':'var(--mid)';
+  capv.classList.add('open');};
+const closeCap=()=>{capv.classList.remove('open');paused=false};
+$('#th').addEventListener('click',openCap);
+capv.addEventListener('click',closeCap);
+
+/* intro pages: tap to go on */
+const ov=$('#ov'),pages=[...ov.querySelectorAll('.pg')],ct=$('#ct');let at=0;
+const show=i=>{at=Math.max(0,Math.min(pages.length-1,i));pages.forEach((p,k)=>p.classList.toggle('on',k===at));ct.textContent=`${at+1} / ${pages.length}`;$('#pv').style.visibility=at?'visible':'hidden'};
+const openOv=()=>{ov.classList.add('open');show(0)};
+const closeOv=()=>{ov.classList.remove('open')};
+$('#ti').addEventListener('click',openOv);
+ov.addEventListener('click',e=>{if(e.target.closest('a,button'))return;if(at<pages.length-1)show(at+1);else closeOv()});
+$('#pv').addEventListener('click',()=>show(at-1));
+$('#cl').addEventListener('click',closeOv);
+addEventListener('keydown',e=>{if(capv.classList.contains('open')&&e.key==='Escape'){closeCap();return}if(!ov.classList.contains('open'))return;if(e.key==='Escape')closeOv();if(e.key==='ArrowRight'||e.key===' ')show(at+1);if(e.key==='ArrowLeft')show(at-1)});
+
+/* sand: grains hold, fall, pile on the floor, wear away */
+const cv=$('#sand'),c=cv.getContext('2d');const CW=3;let P=[],H=[],w=0,h=0;
+const size=()=>{w=innerWidth;h=innerHeight;cv.width=Math.round(w*D);cv.height=Math.round(h*D);c.setTransform(D,0,0,D,0,0);const n=Math.ceil(w/CW)+1;H=Array.from({length:n},(_,i)=>H[i]||0)};
+size();addEventListener('resize',size);
+const add=(x,y,o={})=>{if(P.length>5000)P.splice(0,300);P.push({x,y,vx:o.vx??(Math.random()-.5)*14,vy:o.vy??0,h:o.h??(.4+Math.random()*.8),a:1,s:1.2+Math.random()*1.3,g:.6+Math.random()*.7,col:o.col||'#161616'})};
+let px=null,py=null;
+const trail=(x,y)=>{const dx=px==null?0:x-px,dy=py==null?0:y-py;px=x;py=y;const k=Math.min(5,1+Math.ceil(Math.hypot(dx,dy)/10));for(let i=0;i<k;i++)add(x-dx*i/k+(Math.random()-.5)*6,y-dy*i/k+(Math.random()-.5)*6)};
+addEventListener('pointermove',e=>trail(e.clientX,e.clientY));
+addEventListener('pointerup',()=>{px=py=null});
+/* the scroll gesture pours sand instead of moving the page */
+/* grains gather where the gesture happens, hold a form, then fall */
+const pour=(amt,x,y)=>{const n=Math.min(40,Math.ceil(Math.abs(amt)/4));const cx=x??w/2,cy=y??h/2,r=10+Math.min(70,Math.abs(amt)*.6);for(let i=0;i<n;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r;add(cx+Math.cos(a)*d,cy+Math.sin(a)*d,{h:.3+Math.random()*.9,vx:(Math.random()-.5)*24})}};
+addEventListener('wheel',e=>{e.preventDefault();pour(e.deltaY+e.deltaX,px??e.clientX,py??e.clientY)},{passive:false});
+let ty=null;
+addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{if(!e.target.closest('a'))e.preventDefault();const t=e.touches[0];if(ty!=null)pour((ty-t.clientY)*2,t.clientX,t.clientY);ty=t.clientY},{passive:false});
+
+let last=performance.now(),shedT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  /* the thumbnail sheds a few grains from its lower edge; a little more as it turns */
+  if(!RM&&!ov.classList.contains('open')&&!capv.classList.contains('open')){
+    shedT+=dt;const r=$('#th').getBoundingClientRect(),col=thc();
+    if(shedT>.05){shedT=0;add(r.left+Math.random()*r.width,r.bottom-1-Math.random()*3,{h:.2+Math.random()*.6,vx:(Math.random()-.5)*8,col})}
+    if(shedBurst>0){shedBurst--;add(r.left+Math.random()*r.width,r.bottom-1-Math.random()*4,{h:Math.random()*.4,vx:(Math.random()-.5)*12,col})}
+  }
+  const cap=h*.28;
+  for(const p of P){
+    if(p.h>0){p.h-=dt;continue}
+    if(RM){p.a-=dt*2;continue}
+    p.vy+=900*p.g*dt;p.vx*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    const i=Math.floor(p.x/CW);
+    if(i>=0&&i<H.length&&p.y>=h-H[i]){if(H[i]<cap)H[i]+=p.s*.45;p.a=0}
+  }
+  P=P.filter(p=>p.a>0&&p.y<h+20&&p.x>-20&&p.x<w+20);
+  /* settle: grains slide to lower neighbours, then the pile wears away */
+  for(let pass=0;pass<2;pass++)for(let i=1;i<H.length-1;i++){
+    const d=H[i]-Math.min(H[i-1],H[i+1]);if(d>4){const j=H[i-1]<H[i+1]?i-1:i+1;const m=(H[i]-H[j])/3;H[i]-=m;H[j]+=m}
+  }
+  for(let i=0;i<H.length;i++)if(H[i]>0)H[i]=Math.max(0,H[i]-dt*(2.2+H[i]*.04));
+  c.clearRect(0,0,w,h);c.fillStyle='#161616';
+  for(const p of P){c.globalAlpha=p.a;c.fillStyle=p.col;c.fillRect(p.x,p.y,p.s,p.s)}
+  c.fillStyle='#161616';
+  c.globalAlpha=1;
+  for(let i=0;i<H.length;i++){const v=H[i];if(v<.6)continue;
+    for(let y=0;y<v;y+=3){c.globalAlpha=.85-(y/v)*.35;c.fillRect(i*CW+((i*7+y)%3)*.4,h-y-2,1.6,1.6)}}
+  c.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
