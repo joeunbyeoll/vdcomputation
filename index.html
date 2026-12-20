@@ -74,6 +74,9 @@ br.pc,.dmo{display:none}
 #cd .ph{visibility:hidden}
 /* narrower measure for the caption text */
 #ctx{max-width:28em}
+/* the caption sits in the middle like the thumbnail: centred across, starting at the thumbnail's top edge, text left-aligned */
+#cv .pg{justify-content:center;align-content:start;justify-items:start;padding:calc((100dvh - min(72dvh,(100vw - 32px)*1.25))/2 - 4px) max(7vw,22px) 56px}
+#cv .pg>*{width:28em;max-width:100%}
 .pg.on a{pointer-events:auto}
 .ft{position:absolute;left:max(7vw,22px);right:max(7vw,22px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:18px;font:12px var(--mono);color:var(--mid)}
 .ft button{min-height:44px;font:13px var(--sans);color:var(--ink)}
