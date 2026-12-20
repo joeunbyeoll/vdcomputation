@@ -67,6 +67,10 @@ br.pc,.dmo{display:none}
 .pg dd{margin:0}
 .pg a{color:var(--ink);text-underline-offset:3px;pointer-events:none}
 #cd a{text-decoration:none}
+/* an empty title row keeps its height, so the description always starts on the same line */
+#cd .ph{visibility:hidden}
+/* narrower measure for the caption text */
+#ctx{max-width:28em}
 .pg.on a{pointer-events:auto}
 .ft{position:absolute;left:max(7vw,22px);right:max(7vw,22px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:18px;font:12px var(--mono);color:var(--mid)}
 .ft button{min-height:44px;font:13px var(--sans);color:var(--ink)}
@@ -123,7 +127,7 @@ startRot();
 const capv=$('#cv');
 const fillCap=()=>{const w=W[si];
   const who=esc(w.n)+(w.ig?` (<a href="https://www.instagram.com/${encodeURIComponent(w.ig)}/" target="_blank" rel="noopener">@${esc(w.ig)}</a>)`:'');
-  $('#cd').innerHTML=`<dt>작업자</dt><dd>${who}</dd>`+(w.t?`<dt>작업명</dt><dd>${esc(w.t)}</dd>`:'');
+  $('#cd').innerHTML=`<dt>작업자</dt><dd>${who}</dd>`+(w.t?`<dt>작업명</dt><dd>${esc(w.t)}</dd>`:'<dt class="ph">작업명</dt><dd class="ph">&nbsp;</dd>');
   const tx=$('#ctx');tx.textContent=w.tx||'작업 설명 준비 중';tx.style.color=w.tx?'':'var(--mid)';
 };
 const openCap=()=>{fillCap();paused=true;capv.classList.add('open')};
