@@ -76,8 +76,8 @@ br.pc,.dmo{display:none}
 #cd .ph{visibility:hidden}
 /* narrower measure for the caption text */
 #ctx{max-width:28em}
-/* PC only: the caption starts on the same vertical line as the V of the title */
-@media(min-width:721px){#cv .pg{padding-left:max(5vw,16px)}}
+/* PC only: the caption starts on the same vertical line as the V of the title, and its first line sits on the thumbnail's top edge */
+@media(min-width:721px){#cv .pg{padding-left:max(5vw,16px);padding-top:calc((100dvh - min(72dvh,(100vw - 32px)*1.25))/2 - 6.5px)}}
 .pg.on a{pointer-events:auto}
 .ft{position:absolute;left:max(7vw,22px);right:max(7vw,22px);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:18px;font:12px var(--mono);color:var(--mid)}
 .ft button{min-height:44px;font:13px var(--sans);color:var(--ink)}
