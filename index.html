@@ -31,6 +31,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 
 <style>
 .id button{min-height:44px;font-weight:600}
+/* the title stays on top of the work caption; a tap on it closes the caption like anywhere else */
+body.cap .id{z-index:11;pointer-events:none}
 .id{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(5vw,16px);margin:0;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;z-index:5}
 @media(min-width:721px){.id{font-size:17px;top:max(8px,env(safe-area-inset-top))}}
 .stage{position:fixed;inset:0;display:grid;place-items:center;padding:56px 16px 64px}
@@ -136,8 +138,8 @@ const fillCap=()=>{const w=W[si];
   $('#cd').innerHTML=`<dt>작업자</dt><dd>${who}</dd>`+(w.t?`<dt>작업명</dt><dd>${esc(w.t)}</dd>`:'<dt class="ph">작업명</dt><dd class="ph">&nbsp;</dd>');
   const tx=$('#ctx');tx.textContent=w.tx||'작업 설명 준비 중';tx.style.color=w.tx?'':'var(--mid)';
 };
-const openCap=()=>{fillCap();paused=true;capv.classList.add('open')};
-const closeCap=()=>{capv.classList.remove('open');paused=false};
+const openCap=()=>{fillCap();paused=true;capv.classList.add('open');document.body.classList.add('cap')};
+const closeCap=()=>{capv.classList.remove('open');document.body.classList.remove('cap');paused=false};
 $('#th').addEventListener('click',openCap);
 capv.addEventListener('click',e=>{if(e.target.closest('a'))return;closeCap()});
 
