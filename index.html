@@ -169,7 +169,7 @@ addEventListener('pointerup',()=>{px=py=null});
 const pour=(amt,x,y)=>{const n=Math.min(40,Math.ceil(Math.abs(amt)/4));const cx=x??w/2,cy=y??h/2,r=10+Math.min(70,Math.abs(amt)*.6);for(let i=0;i<n;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r;add(cx+Math.cos(a)*d,cy+Math.sin(a)*d,{h:.3+Math.random()*.9,vx:(Math.random()-.5)*24})}};
 /* a two-finger scroll (trackpad) moves between works; sand still pours where you scroll */
 let wacc=0,wt=0,lastNav=0;
-const nav=d=>{const n=performance.now();if(n-lastNav<700||ov.classList.contains('open'))return;lastNav=n;go(d);startRot()};
+const nav=d=>{const n=performance.now();if(n-lastNav<700)return;lastNav=n;if(ov.classList.contains('open')){show(at+d);return}go(d);startRot()};
 addEventListener('wheel',e=>{e.preventDefault();pour(e.deltaY+e.deltaX,px??e.clientX,py??e.clientY);
   const n=performance.now();if(n-wt>250)wacc=0;wt=n;wacc+=e.deltaY;
   if(Math.abs(wacc)>140){nav(wacc>0?1:-1);wacc=0}},{passive:false});
